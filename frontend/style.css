@@ -394,3 +394,175 @@ td input {
     padding: 10px 7px;
   }
 }
+body {
+  --nav: 208px;
+  --blue: #365de8;
+}
+aside {
+  width: var(--nav);
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e3e8f2;
+}
+aside.mini {
+  width: 68px;
+  padding: 0 8px;
+}
+aside.mini + main {
+  margin-left: 68px;
+}
+aside h2 {
+  min-height: 66px;
+  margin: 0 0 4px;
+  padding: 0 9px;
+  gap: 10px;
+  letter-spacing: -0.85px;
+  border-bottom: 1px solid #edf0f7;
+}
+aside h2 img {
+  width: 35px;
+  height: 35px;
+  filter: drop-shadow(0 4px 5px #2e63d42b);
+}
+nav {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d5dbeb transparent;
+}
+aside small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+  color: #8491a8;
+  margin: 14px 11px 6px;
+}
+aside button {
+  padding: 9px 12px;
+  margin: 2px 0;
+  line-height: 19px;
+  gap: 12px;
+  font-size: 13.5px;
+  transition: background 0.14s;
+}
+aside button svg {
+  stroke-width: 1.8;
+}
+aside button.active {
+  background: #eaf0ff;
+  color: #2754d8;
+  box-shadow: inset 3px 0 #4166e7;
+}
+aside b {
+  padding: 1px 7px;
+}
+.mini button {
+  justify-content: center;
+}
+.mini small {
+  text-align: center;
+  margin: 1px;
+}
+main {
+  margin-left: var(--nav);
+}
+header {
+  --wails-draggable: drag;
+  height: 66px;
+  background: linear-gradient(110deg, #fff 20%, #f4f7ff 77%, #edf2ff);
+  border-bottom: 1px solid #dde4f2;
+  padding: 0 14px 0 23px;
+  user-select: none;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+header strong {
+  font-size: 15px;
+  color: #253755;
+}
+header span {
+  font-weight: 500;
+}
+header .tail {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  color: #627794;
+  gap: 6px;
+  font-size: 12px;
+}
+header button {
+  --wails-draggable: no-drag;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 34px;
+  padding: 0;
+  color: #405371;
+  background: transparent;
+  border: 0;
+}
+header button:hover {
+  background: #dfe8ff;
+}
+header .tail button:last-child:hover {
+  background: #e44954;
+  color: white;
+}
+header button svg {
+  color: inherit;
+  width: 16px;
+}
+header em {
+  margin: 0 12px 0 9px;
+  background: #fff;
+  border: 1px solid #dee6f4;
+  color: #516584;
+  padding: 5px 10px;
+}
+header em:before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  background: #16ac87;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100vh - 66px);
+  gap: 12px;
+  color: #5a7094;
+  white-space: pre-wrap;
+  padding: 25px;
+}
+.waiting > svg {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-height: 800px) {
+  aside small {
+    margin-top: 9px;
+  }
+  aside button {
+    padding: 7px 12px;
+  }
+}
+@media (max-height: 730px) {
+  aside small {
+    margin: 6px 11px 3px;
+  }
+  aside button {
+    padding: 6px 12px;
+  }
+}

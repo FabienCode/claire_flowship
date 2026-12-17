@@ -1,3 +1,13 @@
+param(
+ [Parameter(Mandatory)][string]$DocumentSDK,
+ [Parameter(Mandatory)][string]$TemplateFolder,
+ [Parameter(Mandatory)][int]$InitialRN
+)
+$ErrorActionPreference = "Stop"
+python engine/bundle.py $DocumentSDK $TemplateFolder $InitialRN
+if ($LASTEXITCODE) { throw "Document assets failed" }
+go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico engine/flow.ico -o flow_windows_amd64.syso
+if ($LASTEXITCODE) { throw "Icon build failed" }
 # Windows production build, run from the repository root
 $ErrorActionPreference = 'Stop'
 Push-Location frontend

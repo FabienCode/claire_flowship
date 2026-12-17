@@ -16,7 +16,7 @@ func TestReserve(t *testing.T) {
 	if e = a.replace("test", []Line{{"厂", "PO", "A", "", 100, 30, 0, 0}, {"厂", "PO", "B", "", 100, 0, 0, 0}}, map[string]bool{"FBA1111111": true}); e != nil {
 		t.Fatal(e)
 	}
-	items := []Ticket{{"", "厂", "PO", "A", 70}, {"", "厂", "PO", "B", 101}}
+	items := []Ticket{{false, "", "厂", "PO", "A", 70}, {false, "", "厂", "PO", "B", 101}}
 	if a.Reserve("FBA2222222", items) == nil {
 		t.Fatal("excess")
 	}
@@ -91,5 +91,38 @@ func TestLocalExcel(t *testing.T) {
 		if x == "" || x != y {
 			t.Error(cell, x, y)
 		}
+	}
+}
+func TestShippedFromDocuments(t *testing.T) {
+	a, err := open(filepath.Join(t.TempDir(), "center.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.db.Close()
+	if err = a.Demo(); err != nil {
+		t.Fatal(err)
+	}
+	id := "FBA123456789"
+	items := []Ticket{{false, "", "泰克", "PO-101", "TK-140-BE", 30}}
+	if err = a.Reserve(id, items); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.db.Exec("insert into records values(?,?)", id, `{"sent":true}`); err != nil {
+		t.Fatal(err)
+	}
+	view, err := a.View()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range view.Lines {
+		if r.PO == "PO-101" && (r.Held != 0 || r.Sent != 630) {
+			t.Fatal(r)
+		}
+	}
+	if a.Release(id) == nil {
+		t.Fatal("shipped cannot be released")
+	}
+	if a.Reserve("FBA0000000", []Ticket{{false, "", "泰克", "PO-101", "TK-140-BE", 371}}) == nil {
+		t.Fatal("overship")
 	}
 }

@@ -19,7 +19,46 @@ import {
   CircleCheck,
   Plus,
 } from "lucide-react";
+import {
+  Scissors,
+  FileText,
+  Split,
+  Files,
+  Calculator,
+  Factory,
+  PackageSearch,
+  ChartNoAxesCombined,
+  FileCheck2,
+  FileClock,
+  ScrollText,
+  ArrowLeftRight,
+  PanelLeft,
+  Minus,
+  Square,
+  CalendarDays,
+  LoaderCircle,
+} from "lucide-react";
 import "./style.css";
+const pages = [
+  [0, "采购校验", ClipboardCheck, "工作台"],
+  [1, "货件总览", Layers3, "工作台"],
+  [2, "货件跟进", Truck, "工作台"],
+  [3, "账本工具", Files, "工作台"],
+  [4, "建货与拆票", Split, "建货与核对"],
+  [5, "核对体积", Calculator, "建货与核对"],
+  [6, "裁剪箱贴", Scissors, "建货与核对"],
+  [7, "工厂发货表", Factory, "建货与核对"],
+  [8, "生成询价资料", FileText, "询价与下单"],
+  [9, "比价与议价", ChartNoAxesCombined, "询价与下单"],
+  [10, "窗帘杆比价", ArrowLeftRight, "询价与下单"],
+  [11, "下单发票", ScrollText, "询价与下单"],
+  [12, "资料预填", FileClock, "报关与清关"],
+  [13, "伊家乐提前报关", PackageSearch, "报关与清关"],
+  [14, "正式报关与清关", FileCheck2, "报关与清关"],
+] as const;
+const routes = [0, 0, -1, -2, 1, 3, 4, 2, 5, 6, -4, 7, 8, -3, 9];
+const rt = (window as any).runtime;
+
 type Key = { Vendor: string; PO: string; SKU: string };
 type Line = Key & {
   Total: number;
@@ -28,7 +67,7 @@ type Line = Key & {
   Plan: number;
   Due: string;
 };
-type Ticket = Key & { ID: string; Qty: number };
+type Ticket = Key & { Sent: boolean; ID: string; Qty: number };
 type Data = { Lines: Line[]; Tickets: Ticket[]; Source: string };
 declare global {
   interface Window {
@@ -36,6 +75,14 @@ declare global {
       main: {
         App: {
           View(): Promise<Data>;
+          Surface(
+            i: number,
+            x: number,
+            y: number,
+            w: number,
+            h: number,
+          ): Promise<void>;
+          OpenFolder(): Promise<void>;
           Import(): Promise<void>;
           Demo(): Promise<void>;
           Reserve(id: string, lines: Ticket[]): Promise<void>;
@@ -102,6 +149,42 @@ function App() {
   useEffect(() => {
     void run();
   }, []);
+  const [collapsed, fold] = useState(false),
+    [loading, loadPage] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const locate = async () => {
+      const r = document.querySelector("main")!.getBoundingClientRect(),
+        d = window.devicePixelRatio;
+      try {
+        await api.Surface(
+          routes[tab],
+          Math.round(r.x * d),
+          Math.round(66 * d),
+          Math.round(r.width * d),
+          Math.round((window.innerHeight - 66) * d),
+        );
+        if (active && tab < 2) set(await api.View());
+      } catch (e) {
+        if (active) warn(String(e));
+      } finally {
+        if (active) loadPage(false);
+      }
+    };
+    loadPage(tab >= 2);
+    void locate();
+    let timer = 0;
+    const resize = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(locate, 100);
+    };
+    window.addEventListener("resize", resize);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener("resize", resize);
+    };
+  }, [tab, collapsed]);
   function go(n: number) {
     change(n);
     search("");
@@ -111,9 +194,7 @@ function App() {
   function load(demo: boolean) {
     if (
       v.Source &&
-      !confirm(
-        "替换当前试用账本？已有预占时系统会阻止替换。原 Excel 不会修改。",
-      )
+      !confirm("替换当前采购账本？系统将保留关联的货件。原 Excel 不会修改。")
     )
       return;
     run(
@@ -136,6 +217,7 @@ function App() {
       ? [
           {
             ID: id,
+            Sent: false,
             Vendor: r.Vendor,
             PO: r.PO,
             SKU: r.SKU,
@@ -158,249 +240,295 @@ function App() {
   );
   return (
     <>
-      <aside>
+      <aside className={collapsed ? "mini" : ""}>
         <h2>
-          <i>
-            <Package />
-          </i>
-          FlowShip
+          <img src="/logo.png" />
+          {!collapsed && "FlowShip"}
         </h2>
-        <small>发货工作台</small>
-        {[ClipboardCheck, Layers3].map((Icon, i) => (
-          <button
-            key={i}
-            className={i === tab ? "active" : ""}
-            onClick={() => go(i)}
-          >
-            <Icon />
-            {i ? "货件预占" : "采购校验"}
-            {i === 1 && <b>{ids.length}</b>}
-          </button>
-        ))}
-        <footer>
-          <Database />
-          独立试用库<div>本机存储 · v0.1.0</div>
-        </footer>
+        <nav>
+          {pages.map(([i, t, Icon, g]) => (
+            <div key={i}>
+              {pages[i - 1]?.[3] !== g && <small>{collapsed ? "·" : g}</small>}
+              <button
+                title={t}
+                data-page={i}
+                className={i === tab ? "active" : ""}
+                onClick={() => go(i)}
+              >
+                <Icon />
+                {!collapsed && t}
+                {!collapsed && i === 1 && <b>{ids.length}</b>}
+              </button>
+            </div>
+          ))}
+        </nav>
       </aside>
       <main>
         <header>
-          <span>每周发货中心</span>
+          <button title="收起或展开导航" onClick={() => fold(!collapsed)}>
+            <PanelLeft />
+          </button>
+          <span>{pages[tab][3]}</span>
           <ChevronRight />
-          {tab ? "货件预占" : "采购校验"}
-          <em>试用版</em>
-        </header>
-        <article>
-          <div className="row">
-            <h1>{tab ? "货件预占" : "采购校验"}</h1>
-            <div className="right">
-              <button onClick={() => run()} disabled={busy}>
-                <RefreshCw />
-                刷新
-              </button>
-              {tab ? (
-                <button
-                  className="primary"
-                  disabled={!lines.length || busy}
-                  onClick={() => start(lines[0].Vendor)}
-                >
-                  <Plus />
-                  登记预占
-                </button>
-              ) : (
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => load(false)}
-                >
-                  <FolderOpen />
-                  导入采购账本
-                </button>
-              )}
-            </div>
+          <strong>{pages[tab][1]}</strong>
+          <div className="tail">
+            <CalendarDays />
+            {new Date().toLocaleDateString("zh-CN", {
+              month: "long",
+              day: "numeric",
+              weekday: "short",
+            })}
+            <em>本地工作区</em>
+            <button title="打开工作文件夹" onClick={() => api.OpenFolder()}>
+              <FolderOpen />
+            </button>
+            <button title="最小化" onClick={() => rt.WindowMinimise()}>
+              <Minus />
+            </button>
+            <button
+              title="最大化或还原"
+              onClick={() => rt.WindowToggleMaximise()}
+            >
+              <Square />
+            </button>
+            <button title="关闭" onClick={() => rt.Quit()}>
+              <X />
+            </button>
           </div>
-          <p>
-            {v.Source
-              ? "当前账本  /  " +
-                v.Source +
-                "　 ·　仅计算本库记录，未同步旧版货件"
-              : "使用现有《采购与周报》格式，或载入四厂示例。所有操作只影响试用库。"}
-          </p>
-          {!vendor && alert}
-          <section>
-            {stats.map(({ name, n, Icon }, i) => (
-              <div key={name}>
-                <i>
-                  <Icon />
-                </i>
-                {name}
-                <strong>
-                  {fmt(n)} <small>件</small>
-                </strong>
-              </div>
-            ))}
-          </section>
-          {!lines.length ? (
-            <div className="intro">
-              <div>
-                <label>快速开始</label>
-                <h2>从一张采购单开始</h2>
-                <p>
-                  查看采购数量、历史实发和已建未发数量。
-                  <br />按 FBA 货件号预占后，可用余额会自动更新。
-                </p>
-                <button onClick={() => load(true)} disabled={busy}>
-                  <FlaskConical />
-                  载入四厂示例 <ArrowRight />
-                </button>
-              </div>
-              <div className="steps">
-                {[
-                  "导入账本，核对采购数量",
-                  "选择供应商和 SKU，登记预占",
-                  "在货件预占页查看或解除占用",
-                ].map((s, i) => (
-                  <div key={s}>
-                    <b>0{i + 1}</b>
-                    {s}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="panel">
-              <div className="tools">
-                <h3>{tab ? "预占明细" : "订单明细"}</h3>
-                <b>{tab ? selected.length : visible.length}</b>
-                {!tab && (
-                  <button
-                    className={only ? "hot" : "link"}
-                    onClick={() => toggle(!only)}
-                  >
-                    仅看超量 · {lines.filter((r) => r.Plan > left(r)).length}
+        </header>
+        {tab >= 2 ? (
+          <div className="waiting">
+            {alert || (
+              <>
+                <LoaderCircle />
+                {loading ? "正在载入" : "已打开"} · {pages[tab][1]}
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            <article>
+              <div className="row">
+                <h1>{tab ? "货件总览" : "采购校验"}</h1>
+                <div className="right">
+                  <button onClick={() => go(tab ? 2 : 3)}>
+                    {tab ? "进度与实发" : "账本与试拆"}
                   </button>
-                )}
-                <div className="search">
-                  <Search />
-                  <input
-                    placeholder={
-                      tab
-                        ? "搜索 FBA / SKU / 采购单"
-                        : "搜索供应商 / 采购单 / SKU"
-                    }
-                    value={q}
-                    onChange={(e) => search(e.target.value)}
-                  />
+                  <button onClick={() => run()} disabled={busy}>
+                    <RefreshCw />
+                    刷新
+                  </button>
+                  {tab ? (
+                    <button
+                      className="primary"
+                      disabled={!lines.length || busy}
+                      onClick={() => start(lines[0].Vendor)}
+                    >
+                      <Plus />
+                      登记预占
+                    </button>
+                  ) : (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => load(false)}
+                    >
+                      <FolderOpen />
+                      导入采购账本
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      {(tab
-                        ? [
-                            "FBA 货件号",
-                            "供应商",
-                            "采购单",
-                            "SKU",
-                            "预占件数",
-                            "操作",
-                          ]
-                        : [
-                            "供应商 / 采购单",
-                            "SKU",
-                            "采购",
-                            "已发",
-                            "预占",
-                            "可安排",
-                            "本周待排",
-                            "核对结果",
-                            "操作",
-                          ]
-                      ).map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tab
-                      ? selected.map((t, i) => (
-                          <tr key={i}>
-                            <td>{t.ID}</td>
-                            <td>{t.Vendor}</td>
-                            <td>{t.PO}</td>
-                            <td>{t.SKU}</td>
-                            <td>{t.Qty}</td>
-                            <td>
-                              <button
-                                className="link"
-                                disabled={busy}
-                                onClick={() => {
-                                  if (
-                                    confirm(
-                                      "解除 " +
-                                        t.ID +
-                                        " 整票预占？所有关联 SKU 都会释放。",
-                                    )
-                                  )
-                                    run(() => api.Release(t.ID));
-                                }}
-                              >
-                                解除整票
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      : visible.map((r, i) => (
-                          <tr key={i}>
-                            <td>
-                              {r.Vendor}
-                              <small>{r.PO}</small>
-                            </td>
-                            <td>{r.SKU}</td>
-                            <td>{fmt(r.Total)}</td>
-                            <td>{r.Sent}</td>
-                            <td>{r.Held}</td>
-                            <td>
-                              <strong>{fmt(left(r))}</strong>
-                            </td>
-                            <td>{r.Plan}</td>
-                            <td>
-                              {left(r) < r.Plan ? (
-                                <label className="bad">
-                                  超出 {fmt(r.Plan - left(r))}
-                                </label>
-                              ) : (
-                                <label>{r.Plan ? "通过" : "未报货"}</label>
-                              )}
-                            </td>
-                            <td>
-                              <button
-                                disabled={busy || !left(r)}
-                                className="link"
-                                onClick={() =>
-                                  start(r.Vendor, lines.indexOf(r))
-                                }
-                              >
-                                预占
-                                <ArrowUpRight />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                  </tbody>
-                </table>
-                {!(tab ? selected : visible).length && (
-                  <p className="none">暂无匹配明细</p>
-                )}
-              </div>
-            </div>
-          )}
-          <p>
-            {tab
-              ? "解除操作按整票执行，不修改采购数量或历史实发。"
-              : "可再安排 = 采购总量 − 累计实发 − 已建未发。请勿在本周待排中重复计入已预占数量。"}
-          </p>
-        </article>
+              <p>
+                {v.Source
+                  ? "当前账本  /  " +
+                    v.Source +
+                    "　 ·　独立数据库，旧版记录需核对后导入"
+                  : "使用现有《采购与周报》格式，或载入四厂示例。请先用示例核对流程。"}
+              </p>
+              {!vendor && alert}
+              <section>
+                {stats.map(({ name, n, Icon }, i) => (
+                  <div key={name}>
+                    <i>
+                      <Icon />
+                    </i>
+                    {name}
+                    <strong>
+                      {fmt(n)} <small>件</small>
+                    </strong>
+                  </div>
+                ))}
+              </section>
+              {!lines.length ? (
+                <div className="intro">
+                  <div>
+                    <label>快速开始</label>
+                    <h2>从一张采购单开始</h2>
+                    <p>
+                      查看采购数量、历史实发和已建未发数量。
+                      <br />按 FBA 货件号预占后，可用余额会自动更新。
+                    </p>
+                    <button onClick={() => load(true)} disabled={busy}>
+                      <FlaskConical />
+                      载入四厂示例 <ArrowRight />
+                    </button>
+                  </div>
+                  <div className="steps">
+                    {[
+                      "导入账本，核对采购数量",
+                      "选择供应商和 SKU，登记预占",
+                      "在货件总览页查看或解除占用",
+                    ].map((s, i) => (
+                      <div key={s}>
+                        <b>0{i + 1}</b>
+                        {s}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="panel">
+                  <div className="tools">
+                    <h3>{tab ? "预占明细" : "订单明细"}</h3>
+                    <b>{tab ? selected.length : visible.length}</b>
+                    {!tab && (
+                      <button
+                        className={only ? "hot" : "link"}
+                        onClick={() => toggle(!only)}
+                      >
+                        仅看超量 ·{" "}
+                        {lines.filter((r) => r.Plan > left(r)).length}
+                      </button>
+                    )}
+                    <div className="search">
+                      <Search />
+                      <input
+                        placeholder={
+                          tab
+                            ? "搜索 FBA / SKU / 采购单"
+                            : "搜索供应商 / 采购单 / SKU"
+                        }
+                        value={q}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          {(tab
+                            ? [
+                                "FBA 货件号",
+                                "供应商",
+                                "采购单",
+                                "SKU",
+                                "件数",
+                                "状态",
+                                "操作",
+                              ]
+                            : [
+                                "供应商 / 采购单",
+                                "SKU",
+                                "采购",
+                                "已发",
+                                "预占",
+                                "可安排",
+                                "本周待排",
+                                "核对结果",
+                                "操作",
+                              ]
+                          ).map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tab
+                          ? selected.map((t, i) => (
+                              <tr key={i}>
+                                <td>{t.ID}</td>
+                                <td>{t.Vendor}</td>
+                                <td>{t.PO}</td>
+                                <td>{t.SKU}</td>
+                                <td>{t.Qty}</td>
+                                <td>
+                                  <label>{t.Sent ? "已实发" : "已预占"}</label>
+                                </td>
+                                <td>
+                                  <button
+                                    className="link"
+                                    disabled={busy || t.Sent}
+                                    onClick={() => {
+                                      if (
+                                        confirm(
+                                          "解除 " +
+                                            t.ID +
+                                            " 整票预占？所有关联 SKU 都会释放。",
+                                        )
+                                      )
+                                        run(() => api.Release(t.ID));
+                                    }}
+                                  >
+                                    解除整票
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          : visible.map((r, i) => (
+                              <tr key={i}>
+                                <td>
+                                  {r.Vendor}
+                                  <small>{r.PO}</small>
+                                </td>
+                                <td>{r.SKU}</td>
+                                <td>{fmt(r.Total)}</td>
+                                <td>{r.Sent}</td>
+                                <td>{r.Held}</td>
+                                <td>
+                                  <strong>{fmt(left(r))}</strong>
+                                </td>
+                                <td>{r.Plan}</td>
+                                <td>
+                                  {left(r) < r.Plan ? (
+                                    <label className="bad">
+                                      超出 {fmt(r.Plan - left(r))}
+                                    </label>
+                                  ) : (
+                                    <label>{r.Plan ? "通过" : "未报货"}</label>
+                                  )}
+                                </td>
+                                <td>
+                                  <button
+                                    disabled={busy || !left(r)}
+                                    className="link"
+                                    onClick={() =>
+                                      start(r.Vendor, lines.indexOf(r))
+                                    }
+                                  >
+                                    预占
+                                    <ArrowUpRight />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                      </tbody>
+                    </table>
+                    {!(tab ? selected : visible).length && (
+                      <p className="none">暂无匹配明细</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              <p>
+                {tab
+                  ? "解除操作按整票执行，不修改采购数量或历史实发。"
+                  : "可再安排 = 采购总量 − 累计实发 − 已建未发。请勿在本周待排中重复计入已预占数量。"}
+              </p>
+            </article>
+          </>
+        )}
       </main>
       {vendor && (
         <div className="mask">

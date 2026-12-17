@@ -34,3 +34,8 @@ __pycache__/
 报关合同号记录.json
 货件记录/
 记录备份/
+# Local, private document engine and customer-supplied templates.
+engine/bundle.zip
+*.syso
+*.exe
+engine/worker.zip

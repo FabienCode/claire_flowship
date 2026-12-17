@@ -31,6 +31,7 @@ type Line struct {
 	Total, Sent, Held, Plan int
 }
 type Ticket struct {
+	Sent            bool
 	ID              string
 	Vendor, PO, SKU string
 	Qty             int
@@ -50,7 +51,7 @@ func open(path string) (*App, error) {
 	_, e = db.Exec(`CREATE TABLE IF NOT EXISTS orders(v TEXT,p TEXT,s TEXT,d TEXT,total INTEGER,sent INTEGER,plan INTEGER,PRIMARY KEY(v,p,s));
  CREATE TABLE IF NOT EXISTS holds(id TEXT,v TEXT,p TEXT,s TEXT,q INTEGER CHECK(q>0),PRIMARY KEY(id,v,p,s));
  CREATE TABLE IF NOT EXISTS info(name TEXT);
- CREATE TABLE IF NOT EXISTS past(id TEXT PRIMARY KEY);`)
+ CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,body TEXT NOT NULL);CREATE TABLE IF NOT EXISTS past(id TEXT PRIMARY KEY);`)
 	if e != nil {
 		db.Close()
 		return nil, e
@@ -62,16 +63,17 @@ func main() {
 	if e != nil {
 		panic(e)
 	}
-	dir = filepath.Join(dir, "FlowShip", "Preview")
+	dir = filepath.Join(dir, "FlowShip", "Center")
 	if e = os.MkdirAll(dir, 0700); e != nil {
 		panic(e)
 	}
-	a, e := open(filepath.Join(dir, "preview.sqlite"))
+	workspace.home = dir
+	a, e := open(filepath.Join(dir, "center.sqlite"))
 	if e != nil {
 		panic(e)
 	}
 	defer a.db.Close()
-	e = wails.Run(&options.App{Title: "FlowShip  ·  每周发货中心   v0.1 试用", Width: 1340, Height: 830, MinWidth: 1010, MinHeight: 660, AssetServer: &assetserver.Options{Assets: assets}, OnStartup: func(ctx context.Context) { a.ctx = ctx }, Bind: []interface{}{a}})
+	e = wails.Run(&options.App{Title: "FlowShip  ·  每周发货中心", Frameless: true, OnDomReady: setWindowIcons, OnShutdown: shutdown, Width: 1440, Height: 880, MinWidth: 1140, MinHeight: 710, AssetServer: &assetserver.Options{Assets: assets}, OnStartup: func(ctx context.Context) { a.ctx = ctx }, Bind: []interface{}{a}})
 	if e != nil {
 		panic(e)
 	}
@@ -102,17 +104,22 @@ func (a *App) View() (View, error) {
 	if e = rows.Err(); e != nil {
 		return out, e
 	}
-	rows, e = tx.Query("SELECT id,v,p,s,q FROM holds ORDER BY id,v,p,s")
+	rows, e = tx.Query("SELECT h.id,v,p,s,q,coalesce(json_extract(body,'$.sent'),0) FROM holds h LEFT JOIN records r ON r.id=h.id ORDER BY h.id,v,p,s")
 	if e != nil {
 		return out, e
 	}
 	for rows.Next() {
 		var t Ticket
-		if e = rows.Scan(&t.ID, &t.Vendor, &t.PO, &t.SKU, &t.Qty); e != nil {
+		if e = rows.Scan(&t.ID, &t.Vendor, &t.PO, &t.SKU, &t.Qty, &t.Sent); e != nil {
 			return out, e
 		}
 		out.Tickets = append(out.Tickets, t)
-		out.Lines[ix[[3]string{t.Vendor, t.PO, t.SKU}]].Held += t.Qty
+		l := &out.Lines[ix[[3]string{t.Vendor, t.PO, t.SKU}]]
+		if t.Sent {
+			l.Sent += t.Qty
+		} else {
+			l.Held += t.Qty
+		}
 	}
 	return out, rows.Err()
 }
@@ -128,7 +135,7 @@ func (a *App) Reserve(id string, items []Ticket) error {
 	}
 	defer tx.Rollback()
 	var count int
-	if e = tx.QueryRow("SELECT count(*) FROM (SELECT id FROM holds UNION SELECT id FROM past) WHERE id=?", id).Scan(&count); e != nil {
+	if e = tx.QueryRow("SELECT count(*) FROM (SELECT id FROM holds UNION SELECT id FROM records UNION SELECT id FROM past) WHERE id=?", id).Scan(&count); e != nil {
 		return e
 	}
 	if count != 0 {
@@ -150,8 +157,15 @@ func (a *App) Reserve(id string, items []Ticket) error {
 	return tx.Commit()
 }
 func (a *App) Release(id string) error {
-	_, e := a.db.Exec("DELETE FROM holds WHERE id=?", id)
-	return e
+	res, e := a.db.Exec("DELETE FROM holds WHERE id=? AND NOT EXISTS(SELECT 1 FROM records WHERE id=?)", id, id)
+	if e != nil {
+		return e
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return fmt.Errorf("请在货件跟进中处理已有进度的货件")
+	}
+	return nil
 }
 func (a *App) Demo() error {
 	return a.replace("示例账本", []Line{{"泰克", "PO-101", "TK-140-BE", "", 1000, 600, 0, 450}, {"暖嘉", "PO-102", "NJ-180-IV", "", 800, 240, 0, 320}, {"伊家乐", "PO-103", "YJL-ROD-120", "", 480, 200, 0, 180}, {"窗之盛", "PO-104", "CZS-ROD-160", "", 600, 320, 0, 280}}, nil)
@@ -170,7 +184,37 @@ func (a *App) replace(name string, lines []Line, past map[string]bool) error {
 		return e
 	}
 	if n > 0 {
-		return fmt.Errorf("已有预占，请先在货件页解除后再更换试用账本")
+		var old string
+		if e = tx.QueryRow("select name from info").Scan(&old); e != nil {
+			return e
+		}
+		if name == "示例账本" || old == "示例账本" {
+			return fmt.Errorf("请先解除示例预占，再更换账本")
+		}
+		existing := map[[3]string]int{}
+		for _, l := range lines {
+			existing[key(l)] = l.Total - l.Sent
+		}
+		rows, err := tx.Query("SELECT id,v,p,s,q FROM holds")
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var t Ticket
+			if err = rows.Scan(&t.ID, &t.Vendor, &t.PO, &t.SKU, &t.Qty); err != nil {
+				rows.Close()
+				return err
+			}
+			k := [3]string{t.Vendor, t.PO, t.SKU}
+			existing[k] -= t.Qty
+			if past[t.ID] || existing[k] < 0 {
+				rows.Close()
+				return fmt.Errorf("%s 重复实发、订单缺失或余额不足，未覆盖原账本", t.ID)
+			}
+		}
+		if err = rows.Err(); err != nil {
+			return err
+		}
 	}
 	if _, e = tx.Exec("DELETE FROM orders;DELETE FROM info;DELETE FROM past;"); e != nil {
 		return e
@@ -292,5 +336,23 @@ func (a *App) load(path string) error {
 			}
 		}
 	}
-	return a.replace(source, ls, past)
+	if e = a.replace(source, ls, past); e != nil {
+		return e
+	}
+	if workspace.home != "" {
+		dst := filepath.Join(workspace.home, "采购与周报.xlsx")
+		if !strings.EqualFold(path, dst) {
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			if err = os.WriteFile(dst+".tmp", raw, 0600); err != nil {
+				return err
+			}
+			if err = os.Rename(dst+".tmp", dst); err != nil {
+				return fmt.Errorf("数据已入库，但工作副本被占用，请关闭 Excel 再导入")
+			}
+		}
+	}
+	return nil
 }
