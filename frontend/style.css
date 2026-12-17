@@ -1,0 +1,396 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    14px "Segoe UI",
+    "Microsoft YaHei UI",
+    sans-serif;
+  background: #f5f7fb;
+  color: #152441;
+  --blue: #355ad7;
+  --line: #e2e7ef;
+  --grey: #62718a;
+  font-variant-numeric: tabular-nums;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+button,
+.row,
+header,
+h2,
+.tools,
+.search,
+[role="alert"],
+i {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+button,
+input,
+select {
+  border: 1px solid #dce2ec;
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: white;
+  outline-color: var(--blue);
+}
+button {
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+}
+button:hover {
+  background: #eff3ff;
+  color: var(--blue);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+  box-shadow: 0 2px 4px #1738801f;
+}
+button.primary:hover {
+  background: #254ac6;
+}
+aside {
+  width: 200px;
+  background: white;
+  padding: 25px 14px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  border-right: 1px solid var(--line);
+}
+h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+aside h2 {
+  margin: 0 6px 45px;
+}
+i {
+  width: 36px;
+  height: 36px;
+  background: var(--blue);
+  color: white;
+  border-radius: 11px;
+  justify-content: center;
+}
+i svg {
+  width: 21px;
+  height: 21px;
+}
+small {
+  font-size: 12px;
+  color: var(--grey);
+  font-weight: 400;
+}
+aside small {
+  margin: 12px;
+  letter-spacing: 1px;
+}
+aside button {
+  width: 100%;
+  border: 0;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 7px 0;
+  color: #50617b;
+}
+.active {
+  background: #eef2ff;
+  color: #294ec8;
+  font-weight: 600;
+}
+b,
+label,
+em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+  background: #eaf0ff;
+  color: var(--blue);
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+aside b {
+  margin-left: auto;
+}
+footer {
+  position: absolute;
+  bottom: 25px;
+  left: 24px;
+  color: #495e78;
+}
+footer svg {
+  vertical-align: middle;
+  color: #16966f;
+  margin-right: 9px;
+}
+footer div {
+  margin: 6px 0 0 26px;
+  font-size: 12px;
+  color: var(--grey);
+}
+main {
+  margin-left: 200px;
+}
+header {
+  height: 60px;
+  padding: 0 30px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+header span,
+header svg,
+p {
+  color: var(--grey);
+}
+em,
+.right {
+  margin-left: auto;
+}
+article {
+  padding: 26px 30px;
+  max-width: 1660px;
+  margin: auto;
+}
+h1 {
+  font-size: 26px;
+  margin: 0;
+}
+p {
+  line-height: 1.8;
+  font-size: 13px;
+  margin: 9px 0 18px;
+}
+section {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 22px 0;
+}
+section > div,
+.panel,
+.intro {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 3px 8px #13244804;
+}
+section > div {
+  padding: 18px;
+  color: var(--grey);
+  font-size: 13px;
+}
+section strong {
+  display: block;
+  font-size: 26px;
+  color: #172639;
+  margin-top: 10px;
+}
+section i {
+  float: right;
+  background: #edf2ff;
+  color: var(--blue);
+}
+section > div:nth-child(2) i {
+  background: #edfaf6;
+  color: #128567;
+}
+section > div:nth-child(3) i {
+  background: #fff5e8;
+  color: #c77b1b;
+}
+section > div:nth-child(4) i {
+  background: #f4eeff;
+  color: #7853c2;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  padding: 42px;
+  gap: 34px;
+  align-items: center;
+}
+.intro h2 {
+  margin: 14px 0 8px;
+}
+.steps {
+  padding: 12px 24px;
+  background: #f6f8fe;
+  border-radius: 12px;
+}
+.steps div {
+  padding: 15px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.steps div + div {
+  border-top: 1px solid var(--line);
+}
+.tools {
+  padding: 17px 20px;
+}
+h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.link,
+.hot {
+  padding: 5px 6px;
+  border: 0;
+  color: var(--blue);
+  font-size: 13px;
+}
+.hot,
+.bad,
+[role="alert"] {
+  color: #b13f22;
+  background: #fff0e9;
+}
+.search {
+  margin-left: auto;
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--grey);
+}
+.search input {
+  padding-left: 36px;
+  font-size: 13px;
+  width: 230px;
+}
+.scroll {
+  overflow: auto;
+  max-height: calc(100vh - 452px);
+  min-height: 145px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 14px 12px;
+  border-top: 1px solid var(--line);
+}
+th {
+  font-weight: 500;
+  color: var(--grey);
+  background: #f7f9fc;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+td:first-child,
+th:first-child {
+  padding-left: 20px;
+}
+td small {
+  display: block;
+  margin-top: 3px;
+}
+td label {
+  background: #e9f8f2;
+  color: #117352;
+}
+tbody tr:hover {
+  background: #f6f9ff;
+}
+.none {
+  text-align: center;
+  margin: 38px;
+}
+article > p:last-child {
+  margin-top: 16px;
+}
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: #0f1d3655;
+  display: grid;
+  place-items: center;
+}
+dialog {
+  position: relative;
+  border: 0;
+  border-radius: 18px;
+  padding: 26px;
+  width: min(680px, 90vw);
+  box-shadow: 0 28px 80px #07193525;
+  color: inherit;
+}
+dialog .scroll {
+  margin: 20px 0;
+  max-height: 40vh;
+}
+dialog input {
+  flex: 1;
+}
+td input {
+  width: 112px;
+}
+[role="alert"] {
+  padding: 9px 14px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+[role="alert"] button {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 1120px) {
+  aside {
+    width: 175px;
+  }
+  main {
+    margin-left: 175px;
+  }
+  article {
+    padding: 20px;
+  }
+  section > div {
+    padding: 14px;
+  }
+  section {
+    gap: 10px;
+  }
+  .intro {
+    padding: 26px;
+  }
+  .steps {
+    padding: 6px 12px;
+  }
+  th,
+  td {
+    padding: 10px 7px;
+  }
+}
