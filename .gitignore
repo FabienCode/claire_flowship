@@ -1,0 +1,36 @@
+# Local production data and generated documents
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.pdf
+*.sqlite*
+*.db*
+*.jsonl
+data/
+local/
+private/
+backups/
+exports/
+logs/
+*.log
+# Build products, dependencies and credentials
+*.exe
+*.dll
+*.zip
+*.7z
+build/bin/
+dist/
+node_modules/
+__pycache__/
+.venv/
+.env*
+!.env.example
+*.key
+*.pem
+*.pfx
+
+发货记录.json
+报关合同号记录.json
+货件记录/
+记录备份/
